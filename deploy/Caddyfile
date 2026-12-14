@@ -1,0 +1,9 @@
+# Run Caddy on the Docker host with NEXSENTRA_DOMAIN set to the console DNS name.
+# Publish Compose only on 127.0.0.1. Set CONSOLE_URL to the matching HTTPS origin.
+{$NEXSENTRA_DOMAIN} {
+    header Strict-Transport-Security "max-age=31536000"
+    request_body {
+        max_size 1MiB
+    }
+    reverse_proxy 127.0.0.1:{$NEXSENTRA_PORT:8080}
+}

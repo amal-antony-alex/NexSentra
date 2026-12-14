@@ -1,0 +1,43 @@
+groups:
+  - name: nexsentra
+    rules:
+      - alert: NexSentraAPIUnavailable
+        expr: up{job="nexsentra"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "The collector cannot read NexSentra metrics. Check the API and monitoring credential."
+      - alert: NexSentraWorkerUnavailable
+        expr: nexsentra_workers_ready == 0
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: "No worker has reported readiness within 90 seconds."
+      - alert: NexSentraDetectionBehind
+        expr: nexsentra_scan_age_seconds < 0 or nexsentra_scan_age_seconds > 120 or nexsentra_analytics_delay_seconds > 120
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "Check worker logs for failed detection scans or SLA checks."
+      - alert: NexSentraQueueDelay
+        expr: nexsentra_queue_delay_seconds > 60
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "A queued job is more than one minute overdue. Check the Delivery page."
+      - alert: NexSentraDeliveryFailure
+        expr: nexsentra_jobs{state="failed"} > 0
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "Review failed jobs and provider receipts before authorizing retries."
+      - alert: NexSentraApprovalOverdue
+        expr: nexsentra_overdue_approvals > 0
+        labels: {severity: critical}
+        annotations:
+          summary: "A P1 case has waited more than five minutes for review."
+      - alert: NexSentraResolutionOverdue
+        expr: nexsentra_overdue_cases > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "At least one P1 or P2 case exceeded its closure target."

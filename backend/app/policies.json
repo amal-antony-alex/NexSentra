@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "benign": [],
+  "rules": [
+    {"events":["phishing_detected","phishing"],"name":"Phishing response","team":"Messaging","hours":24,"actions":["quarantine_messages","block_sender"]},
+    {"events":["malware_detected","ransomware_detected"],"name":"Endpoint compromise","team":"Endpoint","hours":72,"actions":["isolate_endpoint","revoke_sessions","block_c2"]},
+    {"events":["impossible_travel","token_theft","suspicious_login","brute_force"],"name":"Identity anomaly","team":"Identity","hours":48,"actions":["revoke_sessions","require_password_reset","require_mfa_registration","block_source"]},
+    {"events":["malicious_ip","port_scan"],"name":"Network investigation","team":"Network","hours":24,"actions":["block_source"]},
+    {"events":["data_exfiltration","privilege_escalation"],"name":"Privileged access review","team":"Tier 2","hours":72,"actions":["step_up_auth"]}
+  ]
+}

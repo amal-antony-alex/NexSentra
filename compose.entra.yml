@@ -1,0 +1,14 @@
+# Optional CISO-gated Entra session revocation. Requires Graph sign-in collection.
+x-entra-policy: &entra-policy
+  ENTRA_ENABLED: ${ENTRA_ENABLED:-false}
+  ENTRA_TENANT_ID: ${ENTRA_TENANT_ID:?Specify the approved tenant UUID}
+  ENTRA_USER_IDS: ${ENTRA_USER_IDS:?Explicit user object IDs required}
+  ENTRA_COLLECTOR_ACTOR: ${ENTRA_COLLECTOR_ACTOR:?Exact automation API-key name used by Graph}
+services:
+  api:
+    environment: *entra-policy
+  worker:
+    environment:
+      <<: *entra-policy
+      ENTRA_CLIENT_ID: ${ENTRA_CLIENT_ID:?Configure a separate session-revocation app}
+      ENTRA_CLIENT_SECRET: ${ENTRA_CLIENT_SECRET:?Supply the response app secret}

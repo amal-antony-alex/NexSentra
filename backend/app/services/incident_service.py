@@ -29,25 +29,19 @@ def find_or_create_incident(
     # STEP 1: SEARCH FOR A RELATED OPEN INCIDENT
     # ==============================================
 
-    existing_incident = (
-        db.query(Incident)
-        .filter(
-            Incident.status.in_([
-                "open",
-                "investigating"
-            ]),
-            Incident.severity == severity,
-            Incident.priority == priority,
-            Incident.title == (
-                f"{event_type.replace('_', ' ').title()} "
-                f"Incident"
-            ),
-            Incident.description.contains(
-                destination_ip
+    existing_incident = None
+    if destination_ip:
+        existing_incident = (
+            db.query(Incident)
+            .filter(
+                Incident.status.in_(["open", "investigating"]),
+                Incident.severity == severity,
+                Incident.priority == priority,
+                Incident.title == f"{event_type.replace('_', ' ').title()} Incident",
+                Incident.description.contains(destination_ip),
             )
+            .first()
         )
-        .first()
-    )
 
     # ==============================================
     # STEP 2: RETURN EXISTING INCIDENT
@@ -77,10 +71,7 @@ def find_or_create_incident(
         title=incident_title,
         severity=severity,
         priority=priority,
-risk_score=triage_result.get(
-    "risk_score",
-    0
-),
+        risk_score=triage_result.get("risk_score", 0),
         status="open",
         description=incident_description
     )

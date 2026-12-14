@@ -1,0 +1,104 @@
+name: nexsentra
+x-app: &app
+  image: ${NEXSENTRA_IMAGE:-nexsentra:local}
+  environment: &runtime
+    NEXSENTRA_ENV: production
+    NEXSENTRA_DATABASE_URL: postgresql+psycopg://nexsentra_runtime:${RUNTIME_PASSWORD:?Generate .env first}@db:5432/nexsentra
+    NEXSENTRA_API_KEYS: ${NEXSENTRA_API_KEYS:?Generate .env first}
+    VIRUSTOTAL_API_KEY: ${VIRUSTOTAL_API_KEY:-}
+    NEXSENTRA_NOTIFICATION_WEBHOOK_URL: ${NEXSENTRA_NOTIFICATION_WEBHOOK_URL:-}
+    ALLOW_AUTOMATIC_RESPONSE: ${ALLOW_AUTOMATIC_RESPONSE:-false}
+    RESPONSE_URL: ${RESPONSE_URL:-}
+    RESPONSE_TOKEN: ${RESPONSE_TOKEN:-}
+    TICKET_URL: ${TICKET_URL:-}
+    TICKET_TOKEN: ${TICKET_TOKEN:-}
+    CONTEXT_URL: ${CONTEXT_URL:-}
+    CONTEXT_TOKEN: ${CONTEXT_TOKEN:-}
+    CONSOLE_URL: ${CONSOLE_URL:-http://localhost:8080}
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  restart: unless-stopped
+services:
+  db:
+    image: postgres:16@sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nexsentra
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: nexsentra
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "nexsentra"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["python", "-m", "app.provision"]
+    environment:
+      NEXSENTRA_DATABASE_URL: postgresql+psycopg://nexsentra:${POSTGRES_PASSWORD:?Generate .env first}@db:5432/nexsentra
+      RUNTIME_PASSWORD: ${RUNTIME_PASSWORD}
+      NEXSENTRA_ENV: production
+      NEXSENTRA_API_KEYS: ${NEXSENTRA_API_KEYS}
+    depends_on:
+      db:
+        condition: service_healthy
+  api:
+    <<: *app
+    environment:
+      <<: *runtime
+      SLACK_INTERACTIVE: ${SLACK_INTERACTIVE:-false}
+      WAZUH_SIGNING_SECRET: ${WAZUH_SIGNING_SECRET:-}
+      SLACK_SIGNING_SECRET: ${SLACK_SIGNING_SECRET:-}
+      SLACK_APP_ID: ${SLACK_APP_ID:-}
+      SLACK_TEAM_ID: ${SLACK_TEAM_ID:-}
+      SLACK_CHANNEL_ID: ${SLACK_CHANNEL_ID:-}
+      SLACK_REVIEWERS: ${SLACK_REVIEWERS:-}
+      JIRA_SITE: ${JIRA_SITE:-}
+      JIRA_PROJECT: ${JIRA_PROJECT:-}
+      JIRA_NAMESPACE: ${JIRA_NAMESPACE:-}
+      NEXSENTRA_CORS_ORIGINS: ${NEXSENTRA_CORS_ORIGINS:-}
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_ROLE_MAP: ${OIDC_ROLE_MAP:-}
+      OIDC_ROLE_CLAIM: ${OIDC_ROLE_CLAIM:-roles}
+      OIDC_REQUIRED_AMR: ${OIDC_REQUIRED_AMR:-}
+      OIDC_REQUIRED: ${OIDC_REQUIRED:-false}
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports: ["${NEXSENTRA_BIND:-127.0.0.1}:${NEXSENTRA_PORT:-8080}:8000"]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/ready',timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+  worker:
+    <<: *app
+    environment:
+      <<: *runtime
+      SLACK_INTERACTIVE: ${SLACK_INTERACTIVE:-false}
+      JIRA_SITE: ${JIRA_SITE:-}
+      JIRA_PROJECT: ${JIRA_PROJECT:-}
+      JIRA_EMAIL: ${JIRA_EMAIL:-}
+      JIRA_NAMESPACE: ${JIRA_NAMESPACE:-}
+      JIRA_TOKEN: ${JIRA_TOKEN:-}
+      JIRA_ISSUE_TYPE: ${JIRA_ISSUE_TYPE:-Task}
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD","python","-c","import os,time; assert time.time()-os.stat('/tmp/heartbeat').st_mtime<90"]
+      interval: 10s
+      retries: 5
+volumes:
+  data:

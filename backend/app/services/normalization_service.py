@@ -4,7 +4,7 @@ from app.schemas.alert import AlertCreate
 def normalize_alert(alert: AlertCreate) -> dict:
     """
     Convert an incoming security alert into
-    SOARGuard's standardized internal format.
+    NexSentra's standardized internal format.
     """
 
     normalized_alert = {

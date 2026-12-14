@@ -13,6 +13,11 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
+    from sqlalchemy import inspect
+
+    columns = {column["name"] for column in inspect(op.get_bind()).get_columns("alerts")}
+    if "created_at" in columns:
+        return
     with op.batch_alter_table("alerts", schema=None) as batch_op:
         batch_op.add_column(
             sa.Column(
@@ -41,5 +46,4 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    with op.batch_alter_table("alerts", schema=None) as batch_op:
-        batch_op.drop_column("created_at")
+    pass

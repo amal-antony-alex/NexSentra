@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "source": "training-inventory",
+  "valid_hours": 1,
+  "assets": [
+    {
+      "entity": "lab-server-01",
+      "owner": "Test team",
+      "service": "Finance lab",
+      "criticality": "production",
+      "privilege": "admin",
+      "os": "Linux",
+      "patch_level": "sample"
+    }
+  ]
+}

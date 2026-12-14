@@ -1,4 +1,4 @@
-def perform_initial_triage(alert: dict) -> dict:
+def perform_initial_triage(alert: dict, enrichment_results: dict | None = None) -> dict:
     """
     Perform rule-based SOC alert triage.
 
@@ -34,6 +34,15 @@ def perform_initial_triage(alert: dict) -> dict:
     }
 
     risk_score += event_risk_adjustments.get(event_type, 0)
+
+    # Add a bounded reputation signal so enrichment informs the queue score.
+    malicious_iocs = sum(
+        1
+        for records in (enrichment_results or {}).values()
+        for record in records
+        if record.get("reputation") == "malicious"
+    )
+    risk_score += min(malicious_iocs * 10, 30)
 
     # Ensure score never exceeds 100
     risk_score = min(risk_score, 100)

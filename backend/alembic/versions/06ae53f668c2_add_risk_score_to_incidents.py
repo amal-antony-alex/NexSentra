@@ -13,23 +13,11 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
-
-    op.add_column(
-        "incidents",
-        sa.Column(
-            "risk_score",
-            sa.Integer(),
-            nullable=False,
-            server_default="0"
-        )
-    )
+    from sqlalchemy import inspect
+    columns = {column["name"] for column in inspect(op.get_bind()).get_columns("incidents")}
+    if "risk_score" not in columns:
+        op.add_column("incidents", sa.Column("risk_score", sa.Integer(), nullable=False, server_default="0"))
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
-
-    op.drop_column(
-        "incidents",
-        "risk_score"
-    )
+    pass

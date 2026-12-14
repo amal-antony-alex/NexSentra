@@ -1,0 +1,16 @@
+# Optional separate response identity. Never enabled by the default stack.
+x-policy: &policy
+  MDE_ENABLED: ${MDE_ENABLED:-false}
+  MDE_TENANT_ID: ${MDE_TENANT_ID:?Specify a tenant UUID}
+  MDE_DEVICE_IDS: ${MDE_DEVICE_IDS:?Explicit individual device IDs required}
+services:
+  api:
+    environment:
+      <<: *policy
+      MDE_COLLECTOR_ACTOR: ${MDE_COLLECTOR_ACTOR:?Specify the trusted Graph ingestion actor}
+  worker:
+    environment:
+      <<: *policy
+      MDE_CLIENT_ID: ${MDE_CLIENT_ID:?Configure a response application}
+      MDE_CLIENT_SECRET: ${MDE_CLIENT_SECRET:?Configure a response secret}
+      MDE_RESOURCE: ${MDE_RESOURCE:-https://api.security.microsoft.com}

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "source": "training-misp",
+  "valid_hours": 1,
+  "Event": {
+    "uuid": "5b80225b-9830-4d38-b505-179e77a50adc",
+    "published": true,
+    "Attribute": [
+      {
+        "type": "ip-src",
+        "value": "192.0.2.88",
+        "to_ids": true,
+        "deleted": false
+      }
+    ]
+  }
+}

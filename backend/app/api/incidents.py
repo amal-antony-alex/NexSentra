@@ -1,19 +1,99 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import PlainTextResponse
 from sqlalchemy.orm import Session
 
 from app.database.database import get_db
 
 from app.models.incident import Incident
+from app.models.workflow import Workflow, Journal
 from app.models.alert import Alert
 from app.models.approval_decision import ApprovalDecision
 from app.models.incident_action import IncidentAction
 from app.models.playbook_execution import PlaybookExecution
+from app.models.playbook_action import PlaybookAction
+from app.models.threat_intelligence import ThreatIntelligence
+from app.services.mitre_service import map_event_to_mitre
 
 
 router = APIRouter(
     prefix="/incidents",
     tags=["Incidents"]
 )
+
+
+@router.get("/{incident_id}/report", response_class=PlainTextResponse)
+def download_incident_report(incident_id: int, db: Session = Depends(get_db)):
+    incident = db.query(Incident).filter(Incident.id == incident_id).first()
+    if not incident:
+        raise HTTPException(status_code=404, detail="Incident not found")
+
+    alerts = db.query(Alert).filter(Alert.incident_id == incident_id).order_by(Alert.created_at.asc()).all()
+    alert_ids = [alert.id for alert in alerts]
+    intelligence = db.query(ThreatIntelligence).filter(ThreatIntelligence.alert_id.in_(alert_ids)).order_by(ThreatIntelligence.id.asc()).all() if alert_ids else []
+    executions = db.query(PlaybookExecution).filter(PlaybookExecution.alert_id.in_(alert_ids)).order_by(PlaybookExecution.started_at.asc()).all() if alert_ids else []
+    execution_ids = [execution.id for execution in executions]
+    steps = db.query(PlaybookAction).filter(PlaybookAction.execution_id.in_(execution_ids)).order_by(PlaybookAction.execution_id, PlaybookAction.step_number).all() if execution_ids else []
+    approvals = db.query(ApprovalDecision).filter(ApprovalDecision.alert_id.in_(alert_ids)).order_by(ApprovalDecision.decided_at.asc()).all() if alert_ids else []
+    actions = db.query(IncidentAction).filter(IncidentAction.incident_id == incident_id).order_by(IncidentAction.created_at.asc()).all()
+
+    lines = [
+        f"# Incident Report: {incident.title}",
+        "",
+        f"- Incident ID: {incident.id}",
+        f"- Status: {incident.status}",
+        f"- Severity: {incident.severity}",
+        f"- Priority: {incident.priority}",
+        f"- Risk score: {incident.risk_score}/100",
+        f"- Created: {incident.created_at.isoformat()} UTC",
+        f"- Last updated: {incident.updated_at.isoformat()} UTC",
+        f"- Summary: {incident.description or 'No description recorded.'}",
+        "",
+        "## Alerts",
+    ]
+    if not alerts:
+        lines.append("No alerts are linked to this incident.")
+    for alert in alerts:
+        techniques = map_event_to_mitre(alert.event_type)
+        technique_labels = ", ".join(
+            f"{technique['id']} {technique['name']}" for technique in techniques
+        ) or "Not mapped"
+        lines.extend([
+            f"### Alert #{alert.id}: {alert.event_type}",
+            f"- Source: {alert.source}",
+            f"- Severity / priority / risk: {alert.severity} / {alert.priority} / {alert.risk_score}",
+            f"- Status: {alert.status}",
+            f"- Observed: {alert.timestamp.isoformat()} UTC",
+            f"- Source IP: {alert.source_ip or 'unknown'}; destination IP: {alert.destination_ip or 'unknown'}",
+            f"- ATT&CK candidates: {technique_labels}",
+            "",
+        ])
+
+    lines.extend(["## IOC intelligence", ""])
+    if not intelligence:
+        lines.append("No IOC enrichment records are available.")
+    for item in intelligence:
+        lines.append(f"- {item.ioc_type}: `{item.ioc_value}` - {item.reputation} ({item.confidence_score}% confidence) via {item.source}")
+
+    lines.extend(["", "## Playbook execution", ""])
+    if not executions:
+        lines.append("No playbooks were selected for this incident's alerts.")
+    for execution in executions:
+        lines.append(f"### {execution.playbook_name} - {execution.execution_status}")
+        for step in [action for action in steps if action.execution_id == execution.id]:
+            lines.append(f"- Step {step.step_number}: {step.action} [{step.status}]")
+        lines.append("")
+
+    lines.extend(["## Analyst approvals", ""])
+    lines.extend([f"- Alert #{item.alert_id}: {item.decision} by {item.analyst} at {item.decided_at.isoformat()} UTC. {item.comments or ''}" for item in approvals] or ["No approval decisions recorded."])
+    lines.extend(["", "## Incident actions", ""])
+    lines.extend([f"- {item.created_at.isoformat()} UTC: {item.action} by {item.analyst} ({item.previous_status or 'n/a'} -> {item.new_status}). {item.comments or ''}" for item in actions] or ["No incident actions recorded."])
+    flow = db.get(Workflow, incident_id)
+    if flow:
+        lines.extend(["", "## Resolution", f"Owner {flow.owner}", f"Stage {flow.stage}", f"Classification {flow.classification or 'pending'}", f"Mode {flow.policy['mode']}", "", "## Workflow journal"])
+        for entry in db.query(Journal).filter_by(case_id=incident_id).order_by(Journal.id):
+            lines.append(f"- {entry.at.isoformat()} UTC {entry.actor} {entry.event} {entry.detail}")
+    lines.extend(["", "---", "Generated by NexSentra. ATT&CK mappings are candidate classifications and should be validated by an analyst."])
+    return PlainTextResponse("\n".join(lines), headers={"Content-Disposition": f'attachment; filename="incident-{incident_id}-report.md"'})
 
 
 # ==================================================
@@ -95,308 +175,6 @@ def get_incident_alerts(
 
 # ==================================================
 # UPDATE INCIDENT STATUS
-# ==================================================
-
-@router.patch("/{incident_id}/status")
-def update_incident_status(
-    incident_id: int,
-    status: str,
-    db: Session = Depends(get_db)
-):
-    incident = (
-        db.query(Incident)
-        .filter(Incident.id == incident_id)
-        .first()
-    )
-
-    if not incident:
-        raise HTTPException(
-            status_code=404,
-            detail="Incident not found"
-        )
-
-    allowed_statuses = [
-        "open",
-        "investigating",
-        "contained",
-        "resolved",
-        "closed"
-    ]
-
-    if status not in allowed_statuses:
-        raise HTTPException(
-            status_code=400,
-            detail={
-                "message": "Invalid incident status",
-                "allowed_statuses": allowed_statuses
-            }
-        )
-
-    current_status = incident.status
-
-    valid_transitions = {
-        "open": ["investigating"],
-        "investigating": ["contained"],
-        "contained": ["resolved"],
-        "resolved": ["closed"],
-        "closed": []
-    }
-
-    if status not in valid_transitions[current_status]:
-        raise HTTPException(
-            status_code=400,
-            detail={
-                "message": "Invalid incident status transition",
-                "current_status": current_status,
-                "requested_status": status,
-                "allowed_next_statuses":
-                    valid_transitions[current_status]
-            }
-        )
-
-    incident.status = status
-
-    db.commit()
-    db.refresh(incident)
-
-    return {
-        "message": "Incident status updated successfully",
-        "incident_id": incident.id,
-        "previous_status": current_status,
-        "status": incident.status,
-        "risk_score": incident.risk_score
-    }
-
-
-# ==================================================
-# CONTAIN INCIDENT
-# ==================================================
-
-@router.post("/{incident_id}/contain")
-def contain_incident(
-    incident_id: int,
-    analyst: str = "SOC Analyst",
-    comments: str | None = None,
-    db: Session = Depends(get_db)
-):
-    incident = (
-        db.query(Incident)
-        .filter(Incident.id == incident_id)
-        .first()
-    )
-
-    if not incident:
-        raise HTTPException(
-            status_code=404,
-            detail="Incident not found"
-        )
-
-    if incident.status not in [
-        "open",
-        "investigating"
-    ]:
-        raise HTTPException(
-            status_code=400,
-            detail=(
-                "Only open or investigating incidents "
-                "can be contained"
-            )
-        )
-
-    previous_status = incident.status
-
-    incident.status = "contained"
-
-    action = IncidentAction(
-        incident_id=incident.id,
-        action="contain",
-        analyst=analyst,
-        comments=comments,
-        previous_status=previous_status,
-        new_status="contained"
-    )
-
-    db.add(action)
-
-    db.commit()
-    db.refresh(incident)
-
-    return {
-        "message": "Incident marked as contained",
-        "incident_id": incident.id,
-        "previous_status": previous_status,
-        "status": incident.status,
-        "risk_score": incident.risk_score,
-        "analyst": analyst,
-        "comments": comments
-    }
-
-
-# ==================================================
-# RESOLVE INCIDENT
-# ==================================================
-
-@router.post("/{incident_id}/resolve")
-def resolve_incident(
-    incident_id: int,
-    analyst: str = "SOC Analyst",
-    comments: str | None = None,
-    db: Session = Depends(get_db)
-):
-    incident = (
-        db.query(Incident)
-        .filter(Incident.id == incident_id)
-        .first()
-    )
-
-    if not incident:
-        raise HTTPException(
-            status_code=404,
-            detail="Incident not found"
-        )
-
-    # --------------------------------------------------
-    # GET INCIDENT ALERTS
-    # --------------------------------------------------
-
-    alerts = (
-        db.query(Alert)
-        .filter(Alert.incident_id == incident_id)
-        .all()
-    )
-
-    if not alerts:
-        raise HTTPException(
-            status_code=400,
-            detail="Incident has no associated alerts"
-        )
-
-    # --------------------------------------------------
-    # CHECK FOR ACTIVE ALERTS
-    # --------------------------------------------------
-
-    active_alerts = [
-        alert
-        for alert in alerts
-        if alert.status not in [
-            "resolved",
-            "closed"
-        ]
-    ]
-
-    if active_alerts:
-        raise HTTPException(
-            status_code=400,
-            detail={
-                "message": (
-                    "Incident cannot be resolved "
-                    "while active alerts remain"
-                ),
-                "active_alert_count": len(active_alerts),
-                "active_alert_ids": [
-                    alert.id
-                    for alert in active_alerts
-                ]
-            }
-        )
-
-    # --------------------------------------------------
-    # RESOLVE INCIDENT
-    # --------------------------------------------------
-
-    previous_status = incident.status
-
-    incident.status = "resolved"
-
-    action = IncidentAction(
-        incident_id=incident.id,
-        action="resolve",
-        analyst=analyst,
-        comments=comments,
-        previous_status=previous_status,
-        new_status="resolved"
-    )
-
-    db.add(action)
-
-    db.commit()
-    db.refresh(incident)
-
-    return {
-        "message": "Incident resolved successfully",
-        "incident_id": incident.id,
-        "previous_status": previous_status,
-        "status": incident.status,
-        "risk_score": incident.risk_score,
-        "analyst": analyst,
-        "comments": comments
-    }
-
-
-# ==================================================
-# CLOSE INCIDENT
-# ==================================================
-
-@router.post("/{incident_id}/close")
-def close_incident(
-    incident_id: int,
-    analyst: str = "SOC Analyst",
-    comments: str | None = None,
-    db: Session = Depends(get_db)
-):
-    incident = (
-        db.query(Incident)
-        .filter(Incident.id == incident_id)
-        .first()
-    )
-
-    if not incident:
-        raise HTTPException(
-            status_code=404,
-            detail="Incident not found"
-        )
-
-    # --------------------------------------------------
-    # ONLY RESOLVED INCIDENTS CAN BE CLOSED
-    # --------------------------------------------------
-
-    if incident.status != "resolved":
-        raise HTTPException(
-            status_code=400,
-            detail="Only resolved incidents can be closed"
-        )
-
-    previous_status = incident.status
-
-    incident.status = "closed"
-
-    action = IncidentAction(
-        incident_id=incident.id,
-        action="close",
-        analyst=analyst,
-        comments=comments,
-        previous_status=previous_status,
-        new_status="closed"
-    )
-
-    db.add(action)
-
-    db.commit()
-    db.refresh(incident)
-
-    return {
-        "message": "Incident closed successfully",
-        "incident_id": incident.id,
-        "previous_status": previous_status,
-        "status": incident.status,
-        "risk_score": incident.risk_score,
-        "analyst": analyst,
-        "comments": comments
-    }
-
-
-# ==================================================
-# GET INCIDENT ACTIONS
 # ==================================================
 
 @router.get("/{incident_id}/actions")
@@ -677,7 +455,8 @@ def get_incident_case(
             "risk_score": alert.risk_score,
             "priority": alert.priority,
             "status": alert.status,
-            "incident_id": alert.incident_id
+            "incident_id": alert.incident_id,
+            "mitre_attack": map_event_to_mitre(alert.event_type),
         })
 
     # ==================================================

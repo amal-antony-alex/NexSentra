@@ -1,0 +1,25 @@
+services:
+  graph:
+    image: ${NEXSENTRA_IMAGE:-nexsentra:local}
+    command: ["python","-m","app.graph"]
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      GRAPH_TENANT_ID: ${GRAPH_TENANT_ID:?Configure an authorized tenant}
+      GRAPH_CLIENT_ID: ${GRAPH_CLIENT_ID:?Configure the collector client}
+      GRAPH_CLIENT_SECRET: ${GRAPH_CLIENT_SECRET:?Configure a secret}
+      GRAPH_INGEST_KEY: ${GRAPH_INGEST_KEY:?Configure a dedicated automation key}
+      GRAPH_STREAMS: ${GRAPH_STREAMS:-alerts,signins}
+    volumes:
+      - graph-progress:/state
+    healthcheck:
+      test: ["CMD","python","-c","import os,time; assert all(time.time()-os.stat('/state/'+s+'.ok').st_mtime<300 for s in os.environ['GRAPH_STREAMS'].split(','))"]
+      interval: 30s
+      retries: 3
+volumes:
+  graph-progress:

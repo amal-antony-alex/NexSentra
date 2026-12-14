@@ -1,0 +1,8 @@
+# Optional. Keep each signed workflow URL private to the worker.
+services:
+  worker:
+    environment:
+      TEAMS_CISO_WEBHOOK: ${TEAMS_CISO_WEBHOOK:?Set the CISO workflow endpoint}
+      TEAMS_IT_WEBHOOK: ${TEAMS_IT_WEBHOOK:?Set the IT director workflow endpoint}
+      TEAMS_LEGAL_WEBHOOK: ${TEAMS_LEGAL_WEBHOOK:?Set the Legal workflow endpoint}
+      CONSOLE_URL: ${CONSOLE_URL:?Set the protected HTTPS console address}

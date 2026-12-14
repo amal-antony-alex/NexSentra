@@ -1,11 +1,18 @@
 # Python
 backend/venv/
+.venv/
+node_modules/
 __pycache__/
 *.py[cod]
 
 # Environment variables
 .env
+.env.*
+!.env.example
 *.env
+secrets/
+credentials/
+config/secrets.*
 
 # Node.js
 frontend/node_modules/
@@ -18,3 +25,32 @@ frontend/dist/
 # OS
 .DS_Store
 Thumbs.db
+*.dump
+archive-output/
+staging-results.json
+release-inventory.json
+image.tar.gz
+image.tar.gz.sha256
+*.db-journal
+*.db-wal
+*.db-shm
+
+docs/preview.png
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt
+*.cer
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+SOAR Project Description.pdf
+
+# Local databases - never commit runtime or test data
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*

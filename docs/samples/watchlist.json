@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "source": "training-watchlist",
+  "valid_hours": 1,
+  "indicators": [
+    {
+      "category": "domains",
+      "value": "suspicious.example.test",
+      "reputation": "suspicious",
+      "reference": "TRAINING-001"
+    }
+  ]
+}

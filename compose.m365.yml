@@ -1,0 +1,26 @@
+services:
+  m365:
+    image: ${NEXSENTRA_IMAGE:-nexsentra:local}
+    command: ["python","-m","app.m365"]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      M365_TENANT_ID: ${M365_TENANT_ID:?Configure the approved tenant}
+      M365_CLIENT_ID: ${M365_CLIENT_ID:?Configure the read-only app}
+      M365_CLIENT_SECRET: ${M365_CLIENT_SECRET:?Supply a protected app credential}
+      M365_INGEST_KEY: ${M365_INGEST_KEY:?Configure a tenant-specific m365_collector key}
+      M365_STREAMS: ${M365_STREAMS:-Audit.Exchange,Audit.SharePoint}
+    volumes:
+      - m365-progress:/state
+    healthcheck:
+      test: ["CMD","python","-c","from app.m365 import healthy; assert healthy()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+volumes:
+  m365-progress:

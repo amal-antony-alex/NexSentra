@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "valid_hours": 1,
+  "source": "training-stix",
+  "bundle": {
+    "type": "bundle",
+    "id": "bundle--01234567-89ab-4cde-8fab-0123456789ab",
+    "objects": [
+      {
+        "type": "indicator",
+        "spec_version": "2.1",
+        "id": "indicator--11234567-89ab-4cde-8fab-0123456789ab",
+        "created": "2025-01-01T00:00:00Z",
+        "modified": "2025-01-01T00:00:00Z",
+        "valid_from": "2025-01-01T00:00:00Z",
+        "pattern_type": "stix",
+        "pattern": "[ipv4-addr:value = '192.0.2.99']",
+        "confidence": 85,
+        "labels": ["malicious-activity"]
+      },
+      {
+        "type": "indicator",
+        "spec_version": "2.1",
+        "id": "indicator--21234567-89ab-4cde-8fab-0123456789ab",
+        "created": "2025-01-01T00:00:00Z",
+        "modified": "2025-01-01T00:00:00Z",
+        "valid_from": "2025-01-01T00:00:00Z",
+        "pattern_type": "stix",
+        "pattern": "[domain-name:value = 'suspicious.example.test']",
+        "confidence": 55,
+        "labels": ["anomalous-activity"]
+      }
+    ]
+  }
+}

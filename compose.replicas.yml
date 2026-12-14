@@ -1,0 +1,25 @@
+services:
+  api:
+    ports: !reset []
+    deploy:
+      replicas: 2
+  worker:
+    deploy:
+      replicas: 2
+  edge:
+    image: haproxy:3.2-alpine@sha256:eafff59d618230cbbfac285637a1d4e8320b44f36d5fafde41926e86b2bb126e
+    restart: unless-stopped
+    cap_drop: [ALL]
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      api:
+        condition: service_healthy
+    ports: ["127.0.0.1:${NEXSENTRA_PORT:-8080}:8080"]
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "3", "-O", "/dev/null", "http://127.0.0.1:8080/ready"]
+      interval: 5s
+      timeout: 4s
+      retries: 15

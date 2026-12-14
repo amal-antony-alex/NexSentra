@@ -1,21 +1,10 @@
-import os
 import base64
 from datetime import datetime
 
 import requests
-from dotenv import load_dotenv
+from app.settings import settings
 
-
-# --------------------------------------------------
-# LOAD ENVIRONMENT VARIABLES
-# --------------------------------------------------
-
-load_dotenv()
-
-
-VIRUSTOTAL_API_KEY = os.getenv(
-    "VIRUSTOTAL_API_KEY"
-)
+VIRUSTOTAL_API_KEY = settings.virustotal_api_key
 
 
 # --------------------------------------------------
@@ -89,19 +78,7 @@ def enrich_ip_reputation(ip_address: str) -> dict:
     # LOCAL FALLBACK INTELLIGENCE
     # --------------------------------------------------
 
-    known_malicious_ips = {
-        "185.220.101.10": {
-            "reputation": "malicious",
-            "confidence_score": 95,
-            "threat_type": "brute_force"
-        },
-
-        "203.0.113.20": {
-            "reputation": "suspicious",
-            "confidence_score": 70,
-            "threat_type": "suspicious_login"
-        }
-    }
+    known_malicious_ips = {}  # Local verdicts come from versioned indicator feeds.
 
     # --------------------------------------------------
     # CHECK API KEY
@@ -124,7 +101,7 @@ def enrich_ip_reputation(ip_address: str) -> dict:
             "ioc_value": ip_address,
             **local_result,
             "source": (
-                "SOARGuard Local Threat Intelligence"
+                "NexSentra Local Threat Intelligence"
             ),
             "enriched_at": datetime.utcnow().isoformat()
         }
@@ -147,6 +124,7 @@ def enrich_ip_reputation(ip_address: str) -> dict:
         response = requests.get(
             url,
             headers=headers,
+            allow_redirects=False,
             timeout=10
         )
 
@@ -220,7 +198,7 @@ def enrich_ip_reputation(ip_address: str) -> dict:
             "ip_address": ip_address,
             "ioc_value": ip_address,
             **local_result,
-            "source": "SOARGuard Local Fallback",
+            "source": "NexSentra Local Fallback",
             "error": str(error),
             "enriched_at": datetime.utcnow().isoformat()
         }
@@ -247,7 +225,7 @@ def enrich_domain_reputation(domain: str) -> dict:
             "reputation": "unknown",
             "confidence_score": 0,
             "source": (
-                "SOARGuard Local Threat Intelligence"
+                "NexSentra Local Threat Intelligence"
             ),
             "enriched_at": datetime.utcnow().isoformat()
         }
@@ -270,6 +248,7 @@ def enrich_domain_reputation(domain: str) -> dict:
         response = requests.get(
             url,
             headers=headers,
+            allow_redirects=False,
             timeout=10
         )
 
@@ -329,7 +308,7 @@ def enrich_domain_reputation(domain: str) -> dict:
             "ioc_value": domain,
             "reputation": "unknown",
             "confidence_score": 0,
-            "source": "SOARGuard Local Fallback",
+            "source": "NexSentra Local Fallback",
             "error": str(error),
             "enriched_at": datetime.utcnow().isoformat()
         }
@@ -358,7 +337,7 @@ def enrich_url_reputation(
             "reputation": "unknown",
             "confidence_score": 0,
             "source": (
-                "SOARGuard Local Threat Intelligence"
+                "NexSentra Local Threat Intelligence"
             ),
             "enriched_at": datetime.utcnow().isoformat()
         }
@@ -389,6 +368,7 @@ def enrich_url_reputation(
         response = requests.get(
             api_url,
             headers=headers,
+            allow_redirects=False,
             timeout=10
         )
 
@@ -448,7 +428,7 @@ def enrich_url_reputation(
             "ioc_value": url_to_check,
             "reputation": "unknown",
             "confidence_score": 0,
-            "source": "SOARGuard Local Fallback",
+            "source": "NexSentra Local Fallback",
             "error": str(error),
             "enriched_at": datetime.utcnow().isoformat()
         }
@@ -477,7 +457,7 @@ def enrich_hash_reputation(
             "reputation": "unknown",
             "confidence_score": 0,
             "source": (
-                "SOARGuard Local Threat Intelligence"
+                "NexSentra Local Threat Intelligence"
             ),
             "enriched_at": datetime.utcnow().isoformat()
         }
@@ -500,6 +480,7 @@ def enrich_hash_reputation(
         response = requests.get(
             url,
             headers=headers,
+            allow_redirects=False,
             timeout=10
         )
 
@@ -559,7 +540,7 @@ def enrich_hash_reputation(
             "ioc_value": file_hash,
             "reputation": "unknown",
             "confidence_score": 0,
-            "source": "SOARGuard Local Fallback",
+            "source": "NexSentra Local Fallback",
             "error": str(error),
             "enriched_at": datetime.utcnow().isoformat()
         }

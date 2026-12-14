@@ -1,0 +1,148 @@
+name: NexSentra delivery
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 1 1,4,7,10 *'
+permissions:
+  contents: read
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --prefix frontend
+      - name: Audit frontend dependencies
+        run: npm audit --audit-level=high --prefix frontend
+      - run: npm run lint --prefix frontend
+      - run: python3 bootstrap.py
+      - run: sh verify.sh
+      - name: Verify console account isolation and revocation
+        run: python3 password-check.py
+        env:
+          COMPOSE_PROJECT_NAME: nexsentra-lab
+          COMPOSE_ENV_FILES: .lab.env
+          NEXSENTRA_PORT: "18081"
+      - name: Block fixable critical and high image vulnerabilities
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: nexsentra:local
+          format: table
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Generate image SBOM
+        uses: anchore/sbom-action@v0.24.3
+        with:
+          image: nexsentra:local
+          format: spdx-json
+          artifact-name: nexsentra-image-sbom.spdx.json
+          output-file: nexsentra.spdx.json
+          upload-release-assets: false
+      - run: python3 upgrade-check.py
+      - run: sh graph-config-check.sh
+      - name: Exercise the staging console in Chrome
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/nexsentra-browser" playwright@1.62.1
+          NODE_PATH="$RUNNER_TEMP/nexsentra-browser/node_modules" node console-check.cjs --lab-only --staging
+      - run: python3 staging-load.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: staging-results
+          path: |
+            staging-results.json
+            release-inventory.json
+            nexsentra.spdx.json
+      - run: python3 monitor.py --staging
+      - run: sh failover.sh
+      - run: python3 db-drill.py
+      - if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -eo pipefail
+          test "$(docker image inspect --format '{{.Id}}' nexsentra:local)" = "$(python3 -c 'import json; print(json.load(open("release-inventory.json"))["image"])')"
+          docker save nexsentra:local | gzip > image.tar.gz
+          sha256sum image.tar.gz > image.tar.gz.sha256
+          test -s nexsentra.spdx.json
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v4
+        with:
+          name: tested-image
+          path: |
+            image.tar.gz
+            image.tar.gz.sha256
+            release-inventory.json
+            nexsentra.spdx.json
+      - if: always()
+        run: |
+          docker compose -p nexsentra-lab down --remove-orphans -v
+          docker compose -p nexsentra-lab-drill -f docker-compose.yml -f compose.replicas.yml down -v
+  release:
+    needs: staging
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    outputs:
+      image: ${{ steps.publish.outputs.image }}
+      name: ${{ steps.publish.outputs.name }}
+      digest: ${{ steps.publish.outputs.digest }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tested-image
+      - name: Verify tested image before publishing
+        run: |
+          sha256sum --check image.tar.gz.sha256
+          docker load -i image.tar.gz
+          test "$(docker image inspect --format '{{.Id}}' nexsentra:local)" = "$(python3 -c 'import json; print(json.load(open("release-inventory.json"))["image"])')"
+      - id: publish
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
+          docker tag nexsentra:local "$image"
+          docker push "$image"
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$image")
+          echo "image=$digest" >> "$GITHUB_OUTPUT"
+          echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          echo "digest=${digest##*@}" >> "$GITHUB_OUTPUT"
+      - name: Attest published image and SBOM
+        if: github.repository_visibility == 'public' || vars.NEXSENTRA_ATTESTATIONS == 'enabled'
+        uses: actions/attest@v4
+        with:
+          subject-name: ${{ steps.publish.outputs.name }}
+          subject-digest: ${{ steps.publish.outputs.digest }}
+          sbom-path: nexsentra.spdx.json
+          push-to-registry: true
+  deploy:
+    needs: release
+    if: vars.NEXSENTRA_DEPLOY == 'enabled'
+    environment: deployment
+    concurrency: nexsentra-production
+    runs-on: [self-hosted, linux, nexsentra]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Upgrade existing installation
+        env:
+          NEXSENTRA_IMAGE: ${{ needs.release.outputs.image }}
+          INSTALL_DIR: ${{ vars.NEXSENTRA_INSTALL_DIR }}
+          BACKUP_DIR: ${{ vars.NEXSENTRA_BACKUP_DIR }}
+        run: sh deploy.sh

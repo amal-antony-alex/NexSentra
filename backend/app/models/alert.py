@@ -51,7 +51,7 @@ class Alert(Base):
         nullable=False
     )
 
-    # SOARGuard ingestion / creation timestamp
+    # NexSentra ingestion / creation timestamp
     created_at = Column(
         DateTime,
         default=datetime.utcnow,

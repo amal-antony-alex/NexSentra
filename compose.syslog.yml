@@ -1,0 +1,27 @@
+services:
+  syslog:
+    image: ${NEXSENTRA_IMAGE:-nexsentra:local}
+    command: ["python","-m","app.syslog_tls"]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      CEF_COLLECTOR_KEY: ${CEF_COLLECTOR_KEY:?Dedicated cef_collector credential required}
+      CEF_CLIENT_NAMES: ${CEF_CLIENT_NAMES:?Allowed client DNS names required}
+    ports: ["${CEF_LISTEN_IP:-127.0.0.1}:6514:6514"]
+    volumes:
+      - syslog-spool:/state
+      - type: bind
+        source: ${CEF_CERT_DIR:?Directory with TLS key, certificate and client trust bundle}
+        target: /certs
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD","python","-c","from app.syslog_tls import healthy; assert healthy()"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+volumes:
+  syslog-spool:

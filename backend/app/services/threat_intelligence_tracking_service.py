@@ -93,7 +93,7 @@ def save_threat_intelligence(
     )
 
     db.add(threat_record)
-    db.commit()
+    db.flush()
     db.refresh(threat_record)
 
     return threat_record

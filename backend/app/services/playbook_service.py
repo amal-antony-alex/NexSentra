@@ -9,12 +9,17 @@ from app.playbooks.malware_playbook import (
 from app.playbooks.suspicious_login_playbook import (
     execute_suspicious_login_playbook
 )
+from app.playbooks.malicious_ip_playbook import execute_malicious_ip_playbook
+from app.playbooks.phishing_playbook import execute_phishing_playbook
 
 
 PLAYBOOK_REGISTRY = {
     "brute_force": execute_brute_force_playbook,
     "malware_detected": execute_malware_playbook,
-    "suspicious_login": execute_suspicious_login_playbook
+    "ransomware_detected": execute_malware_playbook,
+    "suspicious_login": execute_suspicious_login_playbook,
+    "malicious_ip": execute_malicious_ip_playbook,
+    "phishing_detected": execute_phishing_playbook,
 }
 
 

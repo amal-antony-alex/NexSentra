@@ -61,7 +61,7 @@ def execute_suspicious_login_playbook(alert: dict) -> dict:
 
     return {
         "playbook_name": "Suspicious Login Investigation Playbook",
-        "execution_status": "completed",
+        "execution_status": "simulated",
         "executed_at": datetime.utcnow().isoformat(),
         "steps": execution_steps
     }
