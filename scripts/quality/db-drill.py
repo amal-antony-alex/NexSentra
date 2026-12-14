@@ -20,7 +20,7 @@ token=secrets.token_hex(32)
 env["NEXSENTRA_API_KEYS"]="drill:analyst:"+token
 
 def compose(*args,output=False):
-    command=["docker","compose","-p",project,"-f","docker-compose.yml","-f","compose.postgres.yml",*args]
+    command=["docker","compose","-p",project,"-f","docker-compose.yml","-f","deploy/compose/compose.postgres.yml",*args]
     return subprocess.run(command,check=True,env=env,text=True,stdout=subprocess.PIPE if output else None,
                           timeout=240).stdout
 

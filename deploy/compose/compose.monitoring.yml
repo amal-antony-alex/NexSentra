@@ -13,8 +13,8 @@ services:
       - --storage.tsdb.path=/prometheus
       - --storage.tsdb.retention.time=30d
     volumes:
-      - ./prometheus.yml:/etc/prometheus/nexsentra.yml:ro
-      - ./alert-rules.yml:/etc/prometheus/alert-rules.yml:ro
+      - ./configs/prometheus.yml:/etc/prometheus/nexsentra.yml:ro
+      - ./configs/alert-rules.yml:/etc/prometheus/alert-rules.yml:ro
       - monitor-data:/prometheus
     secrets: [monitor_key]
     healthcheck:

@@ -1,6 +1,6 @@
 # Microsoft Entra session revocation
 
-NexSentra includes an optional native Microsoft Graph action to revoke sign-in sessions for a specific Entra member account. It is disabled unless the `compose.entra.yml` overlay is selected and `ENTRA_ENABLED=true`. The default stack makes no Entra response calls. This is a narrow identity response pilot, not an account-disable feature.
+NexSentra includes an optional native Microsoft Graph action to revoke sign-in sessions for a specific Entra member account. It is disabled unless the `deploy/compose/compose.entra.yml` overlay is selected and `ENTRA_ENABLED=true`. The default stack makes no Entra response calls. This is a narrow identity response pilot, not an account-disable feature.
 
 ## Configuration
 
@@ -12,7 +12,7 @@ Use one tenant per installation. Enable the existing Graph sign-in collector and
 - `ENTRA_CLIENT_ID` and `ENTRA_CLIENT_SECRET`: a separate confidential application credential for response. Store the secret in the deployment secret manager; do not copy it into source control or a shared shell history.
 - `ENTRA_ENABLED=true`: enables policy selection only for successful, high-risk Entra sign-ins from the configured collector and exact allowlist.
 
-Start with `docker compose -f docker-compose.yml -f compose.graph.yml -f compose.entra.yml config --quiet` and inspect the rendered environment before deployment. Grant the response application the Microsoft Graph application permission `User.RevokeSessions.All` and obtain tenant administrator consent. The API and collector do not receive the response application's client secret; only the worker does.
+Start with `docker compose -f docker-compose.yml -f deploy/compose/compose.graph.yml -f deploy/compose/compose.entra.yml config --quiet` and inspect the rendered environment before deployment. Grant the response application the Microsoft Graph application permission `User.RevokeSessions.All` and obtain tenant administrator consent. The API and collector do not receive the response application's client secret; only the worker does.
 
 ## Approval and execution
 

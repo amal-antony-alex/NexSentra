@@ -26,7 +26,7 @@ if not environment.get("NEXSENTRA_MONITOR_KEY"):
     if len(tokens)!=1:
         raise SystemExit("Configure a monitor principal and set NEXSENTRA_MONITOR_KEY")
     environment["NEXSENTRA_MONITOR_KEY"]=tokens[0]
-compose=["docker","compose",*project,"-f","docker-compose.yml","-f","compose.monitoring.yml"]
+compose=["docker","compose",*project,"-f","docker-compose.yml","-f","deploy/compose/compose.monitoring.yml"]
 def run(*command):
     return subprocess.run([*compose,*command],check=True,env=environment,timeout=120)
 

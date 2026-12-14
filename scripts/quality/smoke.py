@@ -10,7 +10,7 @@ from pathlib import Path
 
 port=os.environ["NEXSENTRA_PORT"]
 if (os.getenv("COMPOSE_PROJECT_NAME"),port) not in {("nexsentra-lab","18081"),("nexsentra-lab-drill","18082")}:
-    raise SystemExit("Only run through verify.sh or failover.sh")
+    raise SystemExit("Only run through scripts/quality/verify.sh or scripts/quality/failover.sh")
 base = "http://127.0.0.1:"+port
 keys = next(line.split("=",1)[1] for line in Path(".lab.env").read_text().splitlines() if line.startswith("NEXSENTRA_API_KEYS="))
 roles = {role:key for _,role,key in (s.split(":") for s in keys.split(","))}

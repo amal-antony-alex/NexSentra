@@ -24,7 +24,7 @@ The main installation uses schema security_v14. All three console users, 18 inci
 
 The example [Caddy configuration](../deploy/Caddyfile) is for a host with a DNS name and certificate access. It was not activated on this private WSL address. Set NEXSENTRA_DOMAIN in Caddy and CONSOLE_URL to the corresponding HTTPS origin in Compose. Bind the API to loopback, restrict direct access, and check the certificate, redirects and HSTS from a separate client. Do not use the private Windows demo launcher for public deployment. Replace demo credentials before any remote deployment.
 
-Run python3 password-check.py with COMPOSE_PROJECT_NAME=nexsentra-lab, COMPOSE_ENV_FILES=.lab.env and NEXSENTRA_PORT=18081 on the isolated Docker host after verify.sh. It creates and removes a disposable analyst and retains the administrative audit history.
+Run python3 scripts/quality/password-check.py with COMPOSE_PROJECT_NAME=nexsentra-lab, COMPOSE_ENV_FILES=.lab.env and NEXSENTRA_PORT=18081 on the isolated Docker host after scripts/quality/verify.sh. It creates and removes a disposable analyst and retains the administrative audit history.
 
 ## Earlier review and operational drills
 

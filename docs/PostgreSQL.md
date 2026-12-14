@@ -1,17 +1,17 @@
 # PostgreSQL continuity
 
-The default installation has a single PostgreSQL instance. The optional compose.postgres.yml overlay adds one physical standby and routes new API and worker connections to a writable host. It is intended for a fresh, isolated installation on a trusted Docker network. There is no automated leader election. A fault affecting the Docker host or its storage can affect both copies. Maintain independent encrypted backups.
+The default installation has a single PostgreSQL instance. The optional deploy/compose/compose.postgres.yml overlay adds one physical standby and routes new API and worker connections to a writable host. It is intended for a fresh, isolated installation on a trusted Docker network. There is no automated leader election. A fault affecting the Docker host or its storage can affect both copies. Maintain independent encrypted backups.
 
 ## Drill
 
-Run `python3 db-drill.py` after `sh build.sh` under Ubuntu with port 18083 free. The script uses a unique Compose project with independent random credentials. No live connectors are enabled. The script destroys only that drill's disposable containers and volumes on exit. CI runs this alongside the application replica drill.
+Run `python3 scripts/quality/db-drill.py` after `sh deploy/build.sh` under Ubuntu with port 18083 free. The script uses a unique Compose project with independent random credentials. No live connectors are enabled. The script destroys only that drill's disposable containers and volumes on exit. CI runs this alongside the application replica drill.
 
 The test checks synchronous replication, stops the worker and records an approval. It verifies the standby journal before terminating the primary, verifies the primary is stopped, promotes the standby, compares evidence, timeline and case snapshots, and retries the original event. The restarted worker must process one queued action. This does not simulate a network partition or interrupted vendor API call.
 
 ## Dedicated installation
 
 1. Use a new Compose project name and independent credentials. Never point this overlay at an existing installation to perform an upgrade. The primary and standby data volumes are separate from the default volume. Supply REPLICATION_PASSWORD as a separate random 64-character lowercase hex string in the private environment. Protect the standby volume, which includes connection information.
-2. Start with `docker compose -p nexsentra-pair -f docker-compose.yml -f compose.postgres.yml up -d --no-build --wait`. The initialization script creates a limited replication principal. The standby obtains a physical base backup. Migrations target the initial primary. The API and worker select a read-write connection.
+2. Start with `docker compose -p nexsentra-pair -f docker-compose.yml -f deploy/compose/compose.postgres.yml up -d --no-build --wait`. The initialization script creates a limited replication principal. The standby obtains a physical base backup. Migrations target the initial primary. The API and worker select a read-write connection.
 3. Verify the primary has a streaming nexsentra_standby entry with sync_state equal to sync in pg_stat_replication. Confirm pg_is_in_recovery() returns true on the standby. Monitor replication delay, free disk, WAL availability and connection health. With remote_apply enabled a missing standby can stall commits. A read-only health probe alone does not verify that writes are succeeding.
 4. For independent fault domains use managed PostgreSQL or a separately operated cluster with TLS, independent storage, quorum and fencing. The overlay has no cross-host encryption or automatic fencing.
 

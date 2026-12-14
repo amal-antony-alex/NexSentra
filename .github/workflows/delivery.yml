@@ -25,10 +25,10 @@ jobs:
       - name: Audit frontend dependencies
         run: npm audit --audit-level=high --prefix frontend
       - run: npm run lint --prefix frontend
-      - run: python3 bootstrap.py
-      - run: sh verify.sh
+      - run: python3 scripts/ops/bootstrap.py
+      - run: sh scripts/quality/verify.sh
       - name: Verify console account isolation and revocation
-        run: python3 password-check.py
+        run: python3 scripts/quality/password-check.py
         env:
           COMPOSE_PROJECT_NAME: nexsentra-lab
           COMPOSE_ENV_FILES: .lab.env
@@ -50,13 +50,13 @@ jobs:
           artifact-name: nexsentra-image-sbom.spdx.json
           output-file: nexsentra.spdx.json
           upload-release-assets: false
-      - run: python3 upgrade-check.py
-      - run: sh graph-config-check.sh
+      - run: python3 scripts/quality/upgrade-check.py
+      - run: sh scripts/quality/graph-config-check.sh
       - name: Exercise the staging console in Chrome
         run: |
           npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/nexsentra-browser" playwright@1.62.1
-          NODE_PATH="$RUNNER_TEMP/nexsentra-browser/node_modules" node console-check.cjs --lab-only --staging
-      - run: python3 staging-load.py
+          NODE_PATH="$RUNNER_TEMP/nexsentra-browser/node_modules" node scripts/quality/console-check.cjs --lab-only --staging
+      - run: python3 scripts/quality/staging-load.py
       - uses: actions/upload-artifact@v4
         with:
           name: staging-results
@@ -64,9 +64,9 @@ jobs:
             staging-results.json
             release-inventory.json
             nexsentra.spdx.json
-      - run: python3 monitor.py --staging
-      - run: sh failover.sh
-      - run: python3 db-drill.py
+      - run: python3 scripts/quality/monitor.py --staging
+      - run: sh scripts/quality/failover.sh
+      - run: python3 scripts/quality/db-drill.py
       - if: startsWith(github.ref, 'refs/tags/v')
         run: |
           set -eo pipefail
@@ -86,7 +86,7 @@ jobs:
       - if: always()
         run: |
           docker compose -p nexsentra-lab down --remove-orphans -v
-          docker compose -p nexsentra-lab-drill -f docker-compose.yml -f compose.replicas.yml down -v
+          docker compose -p nexsentra-lab-drill -f docker-compose.yml -f deploy/compose/compose.replicas.yml down -v
   release:
     needs: staging
     if: startsWith(github.ref, 'refs/tags/v')
@@ -145,4 +145,4 @@ jobs:
           NEXSENTRA_IMAGE: ${{ needs.release.outputs.image }}
           INSTALL_DIR: ${{ vars.NEXSENTRA_INSTALL_DIR }}
           BACKUP_DIR: ${{ vars.NEXSENTRA_BACKUP_DIR }}
-        run: sh deploy.sh
+        run: sh deploy/deploy.sh

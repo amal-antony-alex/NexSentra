@@ -1,4 +1,4 @@
-"""Run through docker compose exec -T api python - < contracts.py after smoke."""
+"""Run through docker compose exec -T api python - < scripts/quality/contracts.py after smoke."""
 import os
 from types import SimpleNamespace as Obj
 from unittest.mock import patch

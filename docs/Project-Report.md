@@ -87,10 +87,10 @@ The outbox records request identity and execution status. Immutable journal, evi
 
 ## Reproducing the local demonstration
 
-1. Generate local credentials once with `python3 bootstrap.py` and build with `sh build.sh`.
+1. Generate local credentials once with `python3 scripts/ops/bootstrap.py` and build with `sh deploy/build.sh`.
 2. Start the Compose project with `docker compose up -d --no-build --wait`.
-3. Open `http://localhost:8080` from Ubuntu or use the URL printed by `start.ps1` on Windows, ingest the synthetic phishing event, inspect the evidence and case timeline, and follow the simulated approval, remediation, recovery and closure flow.
-4. Run `sh verify.sh` for the isolated staging suite. Use `python3 monitor.py` to validate the local Prometheus scrape.
+3. Open `http://localhost:8080` from Ubuntu or use the URL printed by `deploy/start.ps1` on Windows, ingest the synthetic phishing event, inspect the evidence and case timeline, and follow the simulated approval, remediation, recovery and closure flow.
+4. Run `sh scripts/quality/verify.sh` for the isolated staging suite. Use `python3 scripts/quality/monitor.py` to validate the local Prometheus scrape.
 5. Follow the connector guides before configuring any real tenant. Keep live response disabled until target allowlists, provider permissions, approval flow, receipt reconciliation and rollback are verified in a dedicated sandbox.
 
 Local staging validation, including synthetic Graph, Microsoft 365, Defender, Entra, Jira, Teams and Slack responses, is recorded in [Acceptance.md](Acceptance.md). The latest local suite, migration/restore, replica, database promotion, load, monitoring, overlay and release-handoff checks passed. These checks do not contact real tenants or exercise the hosted GitHub workflow.

@@ -45,11 +45,11 @@ for path,entry in sorted(locked.items()):
     frontend.append(dict(path=path,version=entry["version"],integrity=entry["integrity"],
                          dev=entry.get("dev",False),optional=entry.get("optional",False)))
 files=["backend/constraints.txt","backend/requirements.txt","frontend/package-lock.json","backend/Dockerfile",
-       "docker-compose.yml","compose.postgres.yml","compose.monitoring.yml","compose.replicas.yml"]
+       "docker-compose.yml","deploy/compose/compose.postgres.yml","deploy/compose/compose.monitoring.yml","deploy/compose/compose.replicas.yml"]
 base=[l.split()[1] for l in Path("backend/Dockerfile").read_text().splitlines() if l.startswith("FROM ")]
 if len(base)!=2 or not all(re.fullmatch(r".+@sha256:[a-f0-9]{64}",ref) for ref in base):
     raise SystemExit("Expected two digest-pinned base images")
-runtime_images=sorted({ref for path in ["docker-compose.yml","compose.postgres.yml","compose.monitoring.yml","compose.replicas.yml"]
+runtime_images=sorted({ref for path in ["docker-compose.yml","deploy/compose/compose.postgres.yml","deploy/compose/compose.monitoring.yml","deploy/compose/compose.replicas.yml"]
                        for ref in re.findall(r"(?m)^\s+image:\s*([^\s]+@sha256:[a-f0-9]{64})\s*$",Path(path).read_text())})
 if not any(ref.startswith("postgres:16@sha256:") for ref in runtime_images):
     raise SystemExit("Expected a digest-pinned PostgreSQL 16 runtime image")

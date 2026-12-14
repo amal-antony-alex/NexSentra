@@ -1,9 +1,12 @@
 """Real staging export and isolated restore. No external storage requests."""
 import os
 from pathlib import Path
+import sys
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 import subprocess
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ops"))
 import archive
 
 os.umask(0o077)
@@ -13,7 +16,7 @@ with TemporaryDirectory() as temp:
     assert archive.verify(directory)==info
     path=directory/"nexsentra.dump"
     with path.open("rb") as stream:
-        subprocess.run(["sh","restore-check.sh","--stdin"],stdin=stream,check=True)
+        subprocess.run(["sh","scripts/quality/restore-check.sh","--stdin"],stdin=stream,check=True)
     args=[directory,"nexsentra-example","123456789012","arn:aws:kms:us-east-1:123456789012:key/test",366]
     remote=dict(VersionId="v1",ChecksumSHA256=info["sha256"],ContentLength=info["size"],
                 ServerSideEncryption="aws:kms",SSEKMSKeyId=args[3],ObjectLockMode="COMPLIANCE",

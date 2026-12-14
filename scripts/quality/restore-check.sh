@@ -1,7 +1,7 @@
 #!/bin/sh
 # Use only disposable staging records. Run PostgreSQL in an isolated tmpfs.
 set -eu
-python3 bootstrap.py --lab
+python3 scripts/ops/bootstrap.py --lab
 export COMPOSE_ENV_FILES=.lab.env
 unset RUNTIME_PASSWORD POSTGRES_PASSWORD NEXSENTRA_API_KEYS REPLICATION_PASSWORD
 export TICKET_TOKEN= RESPONSE_TOKEN= CONTEXT_TOKEN= JIRA_TOKEN= NEXSENTRA_IMAGE=nexsentra:local

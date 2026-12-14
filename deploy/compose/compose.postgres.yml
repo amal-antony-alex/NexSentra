@@ -1,6 +1,6 @@
 # For a fresh, dedicated project. See docs/PostgreSQL.md before starting.
 x-writer: &writer
-  NEXSENTRA_DATABASE_URL: "postgresql+psycopg://nexsentra_runtime:${RUNTIME_PASSWORD:?Run bootstrap.py}@/nexsentra?host=db:5432&host=standby:5432&target_session_attrs=read-write&connect_timeout=3"
+  NEXSENTRA_DATABASE_URL: "postgresql+psycopg://nexsentra_runtime:${RUNTIME_PASSWORD:?Run scripts/ops/bootstrap.py}@/nexsentra?host=db:5432&host=standby:5432&target_session_attrs=read-write&connect_timeout=3"
 services:
   db:
     restart: "no"
@@ -8,7 +8,7 @@ services:
       REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:?Provide an independent random hex secret}
     volumes:
       - primary-data:/var/lib/postgresql/data
-      - ./init-primary.sh:/docker-entrypoint-initdb.d/20-replication.sh:ro
+      - ./deploy/postgres/init-primary.sh:/docker-entrypoint-initdb.d/20-replication.sh:ro
     healthcheck:
       test: ["CMD-SHELL","pg_isready -h 127.0.0.1 -U nexsentra && test -f /var/lib/postgresql/data/nexsentra-primary"]
   standby:
@@ -21,7 +21,7 @@ services:
       REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:?Provide a replication secret}
     volumes:
       - standby-data:/var/lib/postgresql/data
-      - ./start-standby.sh:/start-standby.sh:ro
+      - ./deploy/postgres/start-standby.sh:/start-standby.sh:ro
     entrypoint: ["/bin/sh","/start-standby.sh"]
     healthcheck:
       test: ["CMD-SHELL","psql -U nexsentra -Atc \"select not pg_is_in_recovery() or exists (select 1 from pg_stat_wal_receiver where status='streaming')\" | grep -qx t"]
