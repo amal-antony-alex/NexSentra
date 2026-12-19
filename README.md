@@ -1,4 +1,4 @@
-# NexSentra
+﻿# NexSentra
 
 **A centralized Security Operations and Incident Response platform.**
 
@@ -8,7 +8,6 @@ NexSentra is a self-hostable security operations console built around alert inge
 
 ## Dashboard
 
-<!-- Add your screenshots to docs/images/ using these filenames. -->
 <p align="center">
   <img src="docs/images/dashboard-overview.png" alt="NexSentra dashboard overview" width="49%">
   <img src="docs/images/incident-investigation.png" alt="NexSentra incident investigation dashboard" width="49%">
@@ -16,14 +15,14 @@ NexSentra is a self-hostable security operations console built around alert inge
 
 ## Key capabilities
 
-- **Alert and event management** — ingest, normalize, deduplicate and investigate security telemetry through a centralized console.
-- **Incident response workflows** — manage case decisions, evidence, approvals, containment and recovery with a recorded audit trail.
-- **Threat intelligence** — import asset inventories and indicator snapshots, including MISP and STIX 2.1 data.
-- **Detection and analytics** — use scheduled aggregate detections, identity behaviour signals and investigation context to support analyst decisions.
-- **Human-in-the-loop governance** — separate rule authorship, review and operational decisions; sensitive production actions require the appropriate authorization.
-- **Integrations and notifications** — connect supported security and cloud sources, ticketing systems and collaboration platforms.
-- **Operational monitoring** — monitor API availability, worker health, queue delays, failed jobs and incident response deadlines.
-- **Deployment and delivery checks** — Docker-based deployment, database migrations, staging verification, image scanning and release workflows.
+- **Alert and event management** â€” ingest, normalize, deduplicate and investigate security telemetry through a centralized console.
+- **Incident response workflows** â€” manage case decisions, evidence, approvals, containment and recovery with a recorded audit trail.
+- **Threat intelligence** â€” import asset inventories and indicator snapshots, including MISP and STIX 2.1 data.
+- **Detection and analytics** â€” use scheduled aggregate detections, identity behaviour signals and investigation context to support analyst decisions.
+- **Human-in-the-loop governance** â€” separate rule authorship, review and operational decisions; sensitive production actions require the appropriate authorization.
+- **Integrations and notifications** â€” connect supported security and cloud sources, ticketing systems and collaboration platforms.
+- **Operational monitoring** â€” monitor API availability, worker health, queue delays, failed jobs and incident response deadlines.
+- **Deployment and delivery checks** â€” Docker-based deployment, database migrations, staging verification, image scanning and release workflows.
 
 ## Architecture
 
@@ -181,5 +180,6 @@ NexSentra includes local deployment, staging and release verification workflows,
 
 <p align="center">
   <b>NexSentra</b><br>
-  Security Operations • Investigation • Response
+  Security Operations â€¢ Investigation â€¢ Response
 </p>
+
