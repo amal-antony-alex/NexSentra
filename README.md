@@ -180,6 +180,6 @@ NexSentra includes local deployment, staging and release verification workflows,
 
 <p align="center">
   <b>NexSentra</b><br>
-  Security Operations â€¢ Investigation â€¢ Response
+  Security Operations Investigation Response
 </p>
 
